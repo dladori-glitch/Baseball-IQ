@@ -1,0 +1,402 @@
+import { useState, useEffect } from “react”;
+
+// ─── QUESTIONS DATABASE ───────────────────────────────────────────────────────
+const ALL_QUESTIONS = [
+// ROOKIE (Level 1)
+{ id:1, level:1, category:“Basics”, q:“How many strikes does it take to strike out?”, options:[“2”,“3”,“4”,“1”], answer:1, tip:“Three strikes and you’re out — one of baseball’s most famous rules!” },
+{ id:2, level:1, category:“Basics”, q:“How many outs are in each half-inning?”, options:[“2”,“4”,“3”,“1”], answer:2, tip:“Each team gets 3 outs per inning before they switch from offense to defense.” },
+{ id:3, level:1, category:“Basics”, q:“How many bases are on a baseball diamond?”, options:[“3”,“5”,“4”,“2”], answer:2, tip:“First, second, third, and home plate — 4 bases make up the diamond!” },
+{ id:4, level:1, category:“Basics”, q:“What does a batter do to get a ‘walk’?”, options:[“Hit a home run”,“Get 4 balls”,“Get 3 strikes”,“Tag a base”], answer:1, tip:“4 balls (pitches outside the strike zone) earns the batter a free pass to first base.” },
+{ id:5, level:1, category:“Positions”, q:“Which player throws the ball to start each play?”, options:[“Catcher”,“First baseman”,“Pitcher”,“Shortstop”], answer:2, tip:“The pitcher stands on the mound in the center of the diamond and throws to the catcher.” },
+{ id:6, level:1, category:“Basics”, q:“What is a ‘home run’?”, options:[“Running home fast”,“Hitting the ball out of the park”,“A pitch right down the middle”,“Stealing home plate”], answer:1, tip:“Hit it over the outfield fence — all runners on base score, including the batter!” },
+{ id:7, level:1, category:“Baserunning”, q:“Which base does a batter run to first after hitting the ball?”, options:[“Third base”,“Second base”,“First base”,“Home plate”], answer:2, tip:“Always run to first base first — it’s located to the right of home plate.” },
+{ id:8, level:1, category:“Basics”, q:“How many innings are in a standard MLB game?”, options:[“7”,“8”,“9”,“6”], answer:2, tip:“Nine innings — each with a top (away team bats) and bottom (home team bats).” },
+
+// MINOR LEAGUER (Level 2)
+{ id:9, level:2, category:“Baserunning”, q:“Runner on 3rd, 1 out. Fly ball to left field. What should the runner do?”, options:[“Run immediately”,“Stay put”,“Tag up and run after the catch”,“Walk back to dugout”], answer:2, tip:“Tag up! Wait until the fielder catches the ball, then sprint home. You could score!” },
+{ id:10, level:2, category:“Fielding”, q:“Ground ball to shortstop, runner on first. What’s the ideal play?”, options:[“Throw to third”,“Throw to first only”,“Throw to second for the double play”,“Hold the ball”], answer:2, tip:“6-4-3 double play! Shortstop to second base to first — two outs in one play!” },
+{ id:11, level:2, category:“Hitting”, q:“You’re batting with a runner on second and no outs. Best approach?”, options:[“Bunt to first base side”,“Swing for a home run”,“Hit to the right side to advance the runner”,“Strike out intentionally”], answer:2, tip:“A ground ball or fly ball to the right side advances the runner to third — great situational hitting!” },
+{ id:12, level:2, category:“Pitching”, q:“What is a ‘strikeout looking’?”, options:[“Swinging and missing”,“Being called out on a third strike without swinging”,“A wild pitch”,“A foul ball”], answer:1, tip:“If the umpire calls strike three and the batter never swung, it’s a ‘strikeout looking’ — also called ‘caught looking.’” },
+{ id:13, level:2, category:“Fielding”, q:“A pop fly is hit between the shortstop and left fielder. Who should catch it?”, options:[“Left fielder always”,“Shortstop always”,“The outfielder has priority”,“Neither — let it drop”], answer:2, tip:“Outfielders have priority over infielders on pop flies — they’re running toward the ball, making it easier to track.” },
+{ id:14, level:2, category:“Baserunning”, q:“You’re on first with 2 outs. What should you do on any batted ball?”, options:[“Wait and see”,“Run on contact — assume the ball will drop”,“Only run on a ground ball”,“Stay on base”], answer:1, tip:“Two outs? Run on anything! If the ball is caught, the inning ends anyway — you have nothing to lose.” },
+{ id:15, level:2, category:“Positions”, q:“Who covers second base on a steal attempt with a right-handed batter up?”, options:[“Shortstop”,“Second baseman”,“First baseman”,“Third baseman”], answer:1, tip:“With a righty up, the second baseman shades toward first, so the shortstop covers second on steal attempts.” },
+{ id:16, level:2, category:“Hitting”, q:“What is a ‘sacrifice bunt’?”, options:[“A bunt that scores a run”,“Bunting to give yourself up so a runner advances”,“A failed bunt attempt”,“A bunt for a base hit”], answer:1, tip:“You sacrifice your at-bat to move a runner over — team-first baseball!” },
+
+// PRO (Level 3)
+{ id:17, level:3, category:“Strategy”, q:“Runners on 1st and 2nd, no outs. Defense is playing at normal depth. What’s the best offensive play?”, options:[“Steal third”,“Sacrifice bunt to advance both runners”,“Swing away every pitch”,“Walk intentionally”], answer:1, tip:“A sacrifice bunt moves both runners into scoring position — runners on 2nd and 3rd with 1 out is a great situation to score.” },
+{ id:18, level:3, category:“Fielding”, q:“Bases loaded, 1 out. Fly ball to medium depth in center field. What should the runner on third do?”, options:[“Tag up and score”,“Run immediately”,“Hold at third”,“Go back to third”], answer:0, tip:“With a runner on third and 1 out, tag up on any medium-to-deep fly ball — the run can score and only costs one out.” },
+{ id:19, level:3, category:“Pitching”, q:“You’re a pitcher with a 3-0 count on the leadoff hitter in the 9th inning, up by 1 run. What should you do?”, options:[“Throw a fastball down the middle to avoid a walk”,“Intentionally walk him”,“Throw your best breaking ball”,“Bounce a curve in the dirt”], answer:0, tip:“Don’t walk the leadoff man in a close game! Throw strikes — a walk puts the tying run on base for free.” },
+{ id:20, level:3, category:“Baserunning”, q:“You’re on second base. The ball is hit sharply to the third baseman. What do you do?”, options:[“Run to third aggressively”,“Stay at second — the 3B might throw you out at third”,“Break for home”,“Take two steps and freeze”], answer:1, tip:“On a ball hit to third, STAY! The third baseman fielded it right in front of you — attempting third is usually an easy out.” },
+{ id:21, level:3, category:“Strategy”, q:“What is the infield fly rule?”, options:[“An automatic out called when a pop-up can be caught easily by an infielder with runners on 1st and 2nd (or bases loaded) and fewer than 2 outs”,“A rule preventing infielders from leaving the infield”,“A penalty for dropping a fly ball”,“A rule about how far infielders can position themselves”], answer:0, tip:“This rule protects baserunners — without it, infielders could intentionally drop pop flies to get cheap double plays.” },
+{ id:22, level:3, category:“Hitting”, q:“You have a 2-strike count. How should your approach change?”, options:[“Swing harder”,“Shorten up and protect the plate — swing at anything close”,“Take more pitches”,“Bunt every time”], answer:1, tip:“With 2 strikes, survival mode! Choke up, shorten your swing, and protect the plate — don’t let a borderline pitch end your at-bat.” },
+{ id:23, level:3, category:“Fielding”, q:“Line drive hit directly at you as a first baseman with a runner on first. What do you do?”, options:[“Catch it and step on first for a double play”,“Catch it and throw to second”,“Let it bounce first to be safe”,“Dive for it at all costs”], answer:0, tip:“Catch the line drive (1 out), then step on first — the runner can’t get back in time. Easy double play!” },
+{ id:24, level:3, category:“Pitching”, q:“What is ‘painting the corners’?”, options:[“Decorating the mound”,“Throwing pitches consistently on the edges of the strike zone”,“Throwing only fastballs”,“Hitting batters intentionally”], answer:1, tip:“Elite pitchers throw to the edges of the strike zone — hard for batters to hit well, but still strikes for the umpire.” },
+
+// ALL-STAR (Level 4)
+{ id:25, level:4, category:“Strategy”, q:“Runner on 3rd, 1 out, tie game, late innings. Infield is playing back. What does the offense want?”, options:[“A home run only”,“Any ground ball — it scores the runner automatically”,“A strikeout”,“A bunt to the pitcher”], answer:1, tip:“With the infield back, any ground ball through the infield scores the runner — a sac fly or ground ball wins it!” },
+{ id:26, level:4, category:“Advanced”, q:“What is a ‘hit and run’ play?”, options:[“A batter hits then runs the bases”,“The runner goes on the pitch, and the batter swings to protect the runner and hit behind him”,“An illegal play”,“The batter bunts while the runner steals”], answer:1, tip:“The runner goes early, and the batter must swing — even at a bad pitch — to protect the runner and try to put the ball in play behind the moving runner.” },
+{ id:27, level:4, category:“Pitching”, q:“You’re a starting pitcher. It’s the 6th inning, you’re up 4-1, and your pitch count is 105. A lefty pinch-hitter is announced. The manager asks your opinion. What do you say?”, options:[“Ask to stay in — you feel great”,“Suggest bringing in a left-handed reliever to face the tough matchup”,“Suggest intentionally walking the batter”,“Walk off the mound without being told”], answer:1, tip:“Smart pitchers think about matchups. A lefty reliever has the platoon advantage — it’s the right baseball move even if you feel strong.” },
+{ id:28, level:4, category:“Fielding”, q:“Bases loaded, 2 outs, slow ground ball to the pitcher. What’s the play?”, options:[“Throw to first for the force out”,“Throw home to get the runner”,“Try for a double play”,“Run to first yourself if close enough”], answer:0, tip:“Throw to first — it’s the surest out. With 2 outs, getting ANY out ends the inning. Don’t risk a throwing error at home.” },
+{ id:29, level:4, category:“Baserunning”, q:“You’re on first, the ball is hit to the outfield gap. The third base coach is waving you home. You round third and see the cutoff man has the ball. What do you do?”, options:[“Keep running no matter what”,“Stop and go back to third”,“Slide into third”,“Speed up and dive headfirst”], answer:0, tip:“If the coach sends you, trust it and go! Stopping mid-run often results in a rundown. Commit and slide hard.” },
+{ id:30, level:4, category:“Advanced”, q:“What is ‘pitch tunneling’?”, options:[“Digging a tunnel under the mound”,“When multiple pitch types look identical out of the pitcher’s hand before breaking different directions”,“A pitching warmup drill”,“Throwing every pitch at the same speed”], answer:1, tip:“Elite pitchers make a fastball and curveball look the same until it’s too late — the batter commits before the break. It’s one of the most advanced pitching concepts.” },
+{ id:31, level:4, category:“Strategy”, q:“It’s a 1-run game in the 9th. Your team is batting. The opposing closer has a 98mph fastball but struggles with lefties. You have a lefty and a righty pinch-hitter available. Who do you send up?”, options:[“The righty — power vs power”,“The lefty — exploit the platoon advantage”,“The fastest runner regardless of handedness”,“Your best hitter regardless of matchup”], answer:1, tip:“Platoon advantage is real! Lefty batters historically hit lefty pitching better — use your lefty against this closer.” },
+{ id:32, level:4, category:“Fielding”, q:“What is the ‘wheel play’ in baseball?”, options:[“A play where all fielders rotate positions”,“A bunt defense where the third baseman charges hard, the shortstop covers third, and the catcher covers first”,“A baserunning play where runners circle all bases”,“A pitching rotation strategy”], answer:1, tip:“The wheel play is a bunt defense designed to stop the sacrifice bunt with runners on 1st and 2nd — the whole infield is in motion at once.” },
+
+// HALL OF FAMER (Level 5)
+{ id:33, level:5, category:“Expert”, q:“You’re a manager. It’s the 8th inning, tie game. Runner on 2nd, 1 out. The opposing right-handed power hitter is up. Your right-handed reliever has a .310 avg allowed to righties but a .190 to lefties. You have a left-handed reliever warm. What’s the optimal move?”, options:[“Keep the righty in — don’t disrupt momentum”,“Intentionally walk the hitter”,“Bring in the lefty for the platoon advantage”,“Let the hitter hit and hope for the best”], answer:2, tip:“Pure analytics and matchup: the lefty’s platoon split (.190 vs righties) makes this a clear switch. This is modern bullpen management.” },
+{ id:34, level:5, category:“Expert”, q:“What is ‘defensive shifting’ and why has it been limited by new MLB rules?”, options:[“Moving outfielders in on a batter”,“Positioning infielders heavily to one side based on a batter’s tendencies — now restricted because it reduced batting averages and offense”,“A play where infielders switch positions mid-game”,“A defensive formation for bunts only”], answer:1, tip:“The shift loaded the right side for pull-heavy lefty hitters. MLB banned extreme shifts in 2023 to bring back more hits and action.” },
+{ id:35, level:5, category:“Expert”, q:“Runner on first, right-handed pitcher, no outs. The runner has a great jump on pickoffs. What’s the pitcher’s best counter-strategy?”, options:[“Throw over repeatedly”,“Vary the time between set position and delivery to disrupt the runner’s timing (varying the ‘look’)”,“Intentionally walk the next batter”,“Switch to throwing from the windup”], answer:1, tip:“Elite pitchers vary their tempo — holding the ball 1 second sometimes, 3 seconds other times — making it impossible for the runner to time their jump.” },
+{ id:36, level:5, category:“Expert”, q:“A lefty batter has a .420 OBP but a .180 average vs lefty pitchers. You have a lefty reliever available but he’s thrown 3 days in a row. What factors matter most in this decision?”, options:[“Always use the platoon advantage regardless”,“Balance pitcher health, matchup data, and bullpen availability — the platoon advantage might not be worth burning a tired arm”,“Automatically walk the batter”,“Use your closer regardless of matchup”], answer:1, tip:“This is elite baseball thinking — platoon advantage is real, but a fatigued pitcher loses velocity and command, potentially negating the advantage. Manager judgment matters.” },
+{ id:37, level:5, category:“Expert”, q:“What does ‘framing’ mean for a catcher?”, options:[“Taking a photo of the game”,“The art of receiving a borderline pitch in a way that subtly steals extra strikes from the umpire”,“Setting up the defensive alignment”,“Calling for a specific pitch type”], answer:1, tip:“Elite catchers like Yasmani Grandal can be worth 20+ extra runs per season just from framing — receiving pitches so smoothly that borderline calls go their way.” },
+{ id:38, level:5, category:“Expert”, q:“Bases loaded, 2 outs, full count, 9th inning, down by 1. The pitcher has thrown 12 consecutive fastballs. As the batter, what’s your approach?”, options:[“Sit dead-red fastball — he has to come to you”,“Guess offspeed — he’ll try to surprise you”,“Take the pitch and hope for ball four”,“Bunt for a surprise hit”], answer:0, tip:“After 12 straight fastballs, especially with the game on the line, most pitchers default to their best pitch. Sit fastball, drive it. This is elite situational hitting instinct.” },
+{ id:39, level:5, category:“Expert”, q:“What is ‘BABIP’ and why does it matter for evaluating a pitcher?”, options:[“Balls And Bases In Play”,“Batting Average on Balls In Play — helps separate a pitcher’s true skill from luck on balls that were put in play”,“Base Advancement By Inning Period”,“A statistic measuring bunt success rate”], answer:1, tip:“A pitcher with a .220 BABIP may look great but is likely getting lucky — league average is ~.290. Over time, BABIP regresses, revealing true performance.” },
+{ id:40, level:5, category:“Expert”, q:“You’re on second base. The batter hits a single to right field. The right fielder has a cannon arm. The third base coach holds you. Do you challenge him?”, options:[“Always obey the coach”,“Read the play yourself — if the RF fielded cleanly and is set to throw, the coach is right. If he bobbled it, challenge the decision and go.”,“Always run no matter what”,“Stop at third regardless”], answer:1, tip:“Great baserunners process the play in real time. A bobble by the RF completely changes the calculus — elite runners know when to override the coach’s signal.” },
+];
+
+const LEVELS = [
+{ id:1, name:“Rookie”,        emoji:“⚾”, color:”#60a5fa”, xpNeeded:0   },
+{ id:2, name:“Minor Leaguer”, emoji:“🧢”, color:”#34d399”, xpNeeded:100 },
+{ id:3, name:“Pro”,           emoji:“🏟️”, color:”#fbbf24”, xpNeeded:250 },
+{ id:4, name:“All-Star”,      emoji:“⭐”, color:”#f87171”, xpNeeded:450 },
+{ id:5, name:“Hall of Famer”, emoji:“🏆”, color:”#e879f9”, xpNeeded:700 },
+];
+
+const BADGES = [
+{ id:“first_hit”,    name:“First Hit”,       emoji:“⚾”, desc:“Answer your first question correctly”,   check:(s)=>s.totalCorrect>=1 },
+{ id:“hot_streak”,   name:“Hot Streak”,      emoji:“🔥”, desc:“Answer 3 in a row correctly”,            check:(s)=>s.streak>=3 },
+{ id:“grand_slam”,   name:“Grand Slam”,      emoji:“💥”, desc:“Answer 5 in a row correctly”,            check:(s)=>s.streak>=5 },
+{ id:“strategist”,   name:“The Strategist”,  emoji:“🧠”, desc:“Answer 5 Strategy questions correctly”,  check:(s)=>s.categoryCorrect?.Strategy>=5 },
+{ id:“fielder”,      name:“Gold Glover”,     emoji:“🧤”, desc:“Answer 5 Fielding questions correctly”,  check:(s)=>s.categoryCorrect?.Fielding>=5 },
+{ id:“hitter”,       name:“Silver Slugger”,  emoji:“🪄”, desc:“Answer 5 Hitting questions correctly”,   check:(s)=>s.categoryCorrect?.Hitting>=5 },
+{ id:“level3”,       name:“Going Pro”,       emoji:“🏟️”, desc:“Reach Pro level”,                       check:(s)=>s.level>=3 },
+{ id:“level5”,       name:“Hall of Famer”,   emoji:“🏆”, desc:“Reach Hall of Famer level”,              check:(s)=>s.level>=5 },
+{ id:“century”,      name:“Century Club”,    emoji:“💯”, desc:“Earn 100 total XP”,                      check:(s)=>s.xp>=100 },
+];
+
+const LEADERBOARD = [
+{ name:“Mike T.”,   level:5, xp:980, emoji:“🏆” },
+{ name:“Jess R.”,   level:4, xp:620, emoji:“⭐” },
+{ name:“Carlos M.”, level:4, xp:580, emoji:“⭐” },
+{ name:“Aiden K.”,  level:3, xp:370, emoji:“🏟️” },
+{ name:“Sofia L.”,  level:3, xp:290, emoji:“🏟️” },
+];
+
+function getLevelInfo(xp) {
+let current = LEVELS[0];
+for (const l of LEVELS) { if (xp >= l.xpNeeded) current = l; }
+const idx = LEVELS.indexOf(current);
+const next = LEVELS[idx + 1];
+const progress = next ? ((xp - current.xpNeeded) / (next.xpNeeded - current.xpNeeded)) * 100 : 100;
+return { current, next, progress };
+}
+
+function getAdaptiveQuestion(stats, used) {
+const targetLevel = Math.min(5, Math.max(1, stats.level + (stats.recentStreak >= 3 ? 1 : stats.recentWrong >= 2 ? -1 : 0)));
+const pool = ALL_QUESTIONS.filter(q => !used.includes(q.id) && Math.abs(q.level - targetLevel) <= 1);
+if (!pool.length) return ALL_QUESTIONS.filter(q => !used.includes(q.id))[0] || ALL_QUESTIONS[Math.floor(Math.random()*ALL_QUESTIONS.length)];
+return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export default function BaseballIQ() {
+const [screen, setScreen] = useState(“home”); // home | quiz | badges | leaderboard | result
+const [stats, setStats] = useState({ xp:0, level:1, totalCorrect:0, streak:0, recentStreak:0, recentWrong:0, categoryCorrect:{} });
+const [usedIds, setUsedIds] = useState([]);
+const [currentQ, setCurrentQ] = useState(null);
+const [selected, setSelected] = useState(null);
+const [showTip, setShowTip] = useState(false);
+const [earnedBadges, setEarnedBadges] = useState([]);
+const [newBadge, setNewBadge] = useState(null);
+const [xpGain, setXpGain] = useState(0);
+const [tab, setTab] = useState(“home”);
+const [playerName, setPlayerName] = useState(“You”);
+const [nameSet, setNameSet] = useState(false);
+const [nameInput, setNameInput] = useState(””);
+
+const levelInfo = getLevelInfo(stats.xp);
+
+useEffect(() => {
+if (screen === “quiz” && !currentQ) loadNextQuestion();
+}, [screen]);
+
+const loadNextQuestion = () => {
+const q = getAdaptiveQuestion(stats, usedIds);
+setCurrentQ(q);
+setSelected(null);
+setShowTip(false);
+setXpGain(0);
+};
+
+const handleAnswer = (idx) => {
+if (selected !== null) return;
+setSelected(idx);
+const correct = idx === currentQ.answer;
+const gain = correct ? (currentQ.level * 15 + (stats.streak >= 3 ? 10 : 0)) : 0;
+setXpGain(gain);
+
+```
+setStats(prev => {
+  const newXp = prev.xp + gain;
+  const newLevel = getLevelInfo(newXp).current.id;
+  const newStreak = correct ? prev.streak + 1 : 0;
+  const newRecentStreak = correct ? prev.recentStreak + 1 : 0;
+  const newRecentWrong = correct ? 0 : prev.recentWrong + 1;
+  const catKey = currentQ.category;
+  const newCat = { ...prev.categoryCorrect, [catKey]: (prev.categoryCorrect[catKey] || 0) + (correct ? 1 : 0) };
+  return { ...prev, xp: newXp, level: newLevel, totalCorrect: prev.totalCorrect + (correct?1:0), streak: newStreak, recentStreak: newRecentStreak, recentWrong: newRecentWrong, categoryCorrect: newCat };
+});
+
+setUsedIds(prev => [...prev, currentQ.id]);
+setShowTip(true);
+
+// Check badges
+setTimeout(() => {
+  const updated = { ...stats, xp: stats.xp + gain, level: getLevelInfo(stats.xp + gain).current.id, totalCorrect: stats.totalCorrect + (correct?1:0), streak: correct ? stats.streak+1 : 0 };
+  BADGES.forEach(b => {
+    if (!earnedBadges.includes(b.id) && b.check(updated)) {
+      setEarnedBadges(prev => [...prev, b.id]);
+      setNewBadge(b);
+      setTimeout(() => setNewBadge(null), 3000);
+    }
+  });
+}, 300);
+```
+
+};
+
+const CATS = [“All”, “Basics”, “Baserunning”, “Fielding”, “Hitting”, “Pitching”, “Strategy”, “Positions”, “Advanced”, “Expert”];
+
+return (
+<div style={{ minHeight:“100vh”, background:”#0c1220”, fontFamily:”‘Georgia’, ‘Times New Roman’, serif”, color:”#f0e6d3”, position:“relative”, overflow:“hidden” }}>
+{/* Stadium texture bg */}
+<div style={{ position:“fixed”, inset:0, backgroundImage:“radial-gradient(ellipse at 50% 0%, rgba(34,85,140,0.3) 0%, transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(34,85,34,0.2) 0%, transparent 50%)”, pointerEvents:“none” }} />
+
+```
+  {/* Badge toast */}
+  {newBadge && (
+    <div style={{ position:"fixed", top:20, left:"50%", transform:"translateX(-50%)", background:"linear-gradient(135deg,#fbbf24,#f59e0b)", color:"#000", padding:"12px 24px", borderRadius:30, fontWeight:700, zIndex:999, fontSize:14, boxShadow:"0 4px 30px rgba(251,191,36,0.5)", display:"flex", alignItems:"center", gap:10, whiteSpace:"nowrap" }}>
+      🏅 Badge Unlocked: {newBadge.emoji} {newBadge.name}!
+    </div>
+  )}
+
+  {/* Name setup */}
+  {!nameSet && (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.85)", zIndex:200, display:"flex", alignItems:"center", justifyContent:"center" }}>
+      <div style={{ background:"#1a2535", borderRadius:24, padding:36, maxWidth:340, width:"90%", textAlign:"center", border:"2px solid rgba(251,191,36,0.3)" }}>
+        <div style={{ fontSize:48, marginBottom:12 }}>⚾</div>
+        <div style={{ fontSize:24, fontWeight:700, color:"#fbbf24", marginBottom:8 }}>Welcome to BaseballIQ</div>
+        <div style={{ fontSize:14, color:"#94a3b8", marginBottom:24 }}>Level up your baseball knowledge from Rookie to Hall of Famer</div>
+        <input value={nameInput} onChange={e=>setNameInput(e.target.value)} placeholder="Enter your name..." style={{ width:"100%", background:"rgba(255,255,255,0.08)", border:"1px solid rgba(255,255,255,0.15)", borderRadius:12, padding:"10px 14px", color:"#f0e6d3", fontSize:16, marginBottom:16, boxSizing:"border-box", textAlign:"center", fontFamily:"Georgia, serif" }} />
+        <button onClick={()=>{ if(nameInput.trim()){ setPlayerName(nameInput.trim()); setNameSet(true); }}} style={{ width:"100%", background:"linear-gradient(135deg,#fbbf24,#f59e0b)", border:"none", borderRadius:14, padding:"13px", color:"#000", fontWeight:800, fontSize:16, cursor:"pointer", fontFamily:"Georgia, serif" }}>
+          Play Ball! ⚾
+        </button>
+      </div>
+    </div>
+  )}
+
+  <div style={{ maxWidth:480, margin:"0 auto", padding:"0 16px", paddingBottom:100 }}>
+    {/* Header */}
+    <div style={{ padding:"20px 0 12px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+      <div>
+        <div style={{ fontSize:10, letterSpacing:4, color:"#60a5fa", textTransform:"uppercase", marginBottom:2 }}>Baseball Intelligence</div>
+        <div style={{ fontSize:24, fontWeight:700, color:"#fbbf24", letterSpacing:1 }}>BaseballIQ ⚾</div>
+      </div>
+      <div style={{ textAlign:"right" }}>
+        <div style={{ fontSize:11, color:"#64748b" }}>{playerName}</div>
+        <div style={{ fontSize:13, fontWeight:700, color:levelInfo.current.color }}>{levelInfo.current.emoji} {levelInfo.current.name}</div>
+      </div>
+    </div>
+
+    {/* XP Bar */}
+    <div style={{ background:"rgba(255,255,255,0.05)", borderRadius:14, padding:"12px 16px", marginBottom:16, border:"1px solid rgba(255,255,255,0.07)" }}>
+      <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6, fontSize:12 }}>
+        <span style={{ color:"#fbbf24", fontWeight:700 }}>{stats.xp} XP</span>
+        <span style={{ color:"#64748b" }}>{levelInfo.next ? `${levelInfo.next.xpNeeded} XP to ${levelInfo.next.name}` : "Max Level!"}</span>
+      </div>
+      <div style={{ background:"rgba(255,255,255,0.08)", borderRadius:99, height:10 }}>
+        <div style={{ background:`linear-gradient(90deg, ${levelInfo.current.color}, #fbbf24)`, borderRadius:99, height:"100%", width:`${Math.min(100,levelInfo.progress)}%`, transition:"width 0.6s ease" }} />
+      </div>
+      <div style={{ display:"flex", gap:16, marginTop:10 }}>
+        {[{label:"Streak 🔥", val:stats.streak},{label:"Correct ✅", val:stats.totalCorrect},{label:"Badges 🏅", val:earnedBadges.length}].map(s=>(
+          <div key={s.label} style={{ flex:1, textAlign:"center" }}>
+            <div style={{ fontSize:16, fontWeight:700, color:"#fbbf24" }}>{s.val}</div>
+            <div style={{ fontSize:10, color:"#64748b" }}>{s.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* TAB: HOME */}
+    {tab === "home" && (
+      <div>
+        <button onClick={()=>{ setScreen("quiz"); loadNextQuestion(); }} style={{ width:"100%", background:"linear-gradient(135deg,#dc2626,#991b1b)", border:"none", borderRadius:18, padding:"20px", color:"#fff", fontWeight:800, fontSize:20, cursor:"pointer", fontFamily:"Georgia, serif", marginBottom:16, boxShadow:"0 8px 24px rgba(220,38,38,0.3)", display:"flex", alignItems:"center", justifyContent:"center", gap:12 }}>
+          ⚾ Step Up to the Plate!
+        </button>
+
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginBottom:16 }}>
+          {[
+            { icon:"🧤", label:"Fielding", cat:"Fielding" },
+            { icon:"🏃", label:"Baserunning", cat:"Baserunning" },
+            { icon:"🪄", label:"Hitting", cat:"Hitting" },
+            { icon:"⚡", label:"Pitching", cat:"Pitching" },
+            { icon:"🧠", label:"Strategy", cat:"Strategy" },
+            { icon:"📚", label:"Basics", cat:"Basics" },
+          ].map(c => (
+            <button key={c.cat} onClick={()=>{ setScreen("quiz"); const q = ALL_QUESTIONS.filter(x=>x.category===c.cat && !usedIds.includes(x.id))[0]; if(q){setCurrentQ(q);setSelected(null);setShowTip(false);} }} style={{ background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.08)", borderRadius:14, padding:"14px 10px", cursor:"pointer", color:"#f0e6d3", fontFamily:"Georgia, serif", display:"flex", alignItems:"center", gap:8 }}>
+              <span style={{ fontSize:20 }}>{c.icon}</span>
+              <span style={{ fontSize:13, fontWeight:700 }}>{c.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Level roadmap */}
+        <div style={{ background:"rgba(255,255,255,0.03)", borderRadius:16, padding:16, border:"1px solid rgba(255,255,255,0.06)" }}>
+          <div style={{ fontSize:12, fontWeight:700, color:"#60a5fa", marginBottom:12, letterSpacing:2, textTransform:"uppercase" }}>Your Journey</div>
+          {LEVELS.map(l => (
+            <div key={l.id} style={{ display:"flex", alignItems:"center", gap:12, marginBottom:10, opacity: stats.level >= l.id ? 1 : 0.4 }}>
+              <div style={{ fontSize:20 }}>{l.emoji}</div>
+              <div style={{ flex:1 }}>
+                <div style={{ fontWeight:700, fontSize:13, color: stats.level >= l.id ? l.color : "#64748b" }}>{l.name}</div>
+                <div style={{ fontSize:11, color:"#475569" }}>{l.xpNeeded} XP required</div>
+              </div>
+              {stats.level >= l.id && <div style={{ fontSize:16 }}>✅</div>}
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {/* TAB: QUIZ */}
+    {tab === "home" && screen === "quiz" && currentQ && (
+      <div style={{ position:"fixed", inset:0, background:"#0c1220", zIndex:100, padding:"20px 16px", maxWidth:480, margin:"0 auto", overflowY:"auto" }}>
+        {/* Quiz header */}
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16 }}>
+          <button onClick={()=>{ setScreen("home"); setCurrentQ(null); }} style={{ background:"rgba(255,255,255,0.08)", border:"none", borderRadius:10, padding:"6px 14px", color:"#f0e6d3", cursor:"pointer", fontSize:13, fontFamily:"Georgia, serif" }}>← Exit</button>
+          <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+            <div style={{ fontSize:11, background:`rgba(255,255,255,0.06)`, borderRadius:20, padding:"4px 10px", color:LEVELS.find(l=>l.id===currentQ.level)?.color }}>
+              {LEVELS.find(l=>l.id===currentQ.level)?.name} Level
+            </div>
+            <div style={{ fontSize:11, background:"rgba(255,255,255,0.06)", borderRadius:20, padding:"4px 10px", color:"#94a3b8" }}>{currentQ.category}</div>
+          </div>
+        </div>
+
+        {/* Scoreboard strip */}
+        <div style={{ display:"flex", gap:12, marginBottom:20 }}>
+          {[{v:stats.xp+" XP",l:"Experience"},{v:"🔥 "+stats.streak,l:"Streak"},{v:levelInfo.current.emoji+" "+levelInfo.current.name,l:"Level"}].map(s=>(
+            <div key={s.l} style={{ flex:1, background:"rgba(255,255,255,0.04)", borderRadius:10, padding:"8px 6px", textAlign:"center", border:"1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ fontWeight:700, fontSize:12, color:"#fbbf24" }}>{s.v}</div>
+              <div style={{ fontSize:9, color:"#64748b" }}>{s.l}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Stadium scene */}
+        <div style={{ textAlign:"center", fontSize:36, marginBottom:8 }}>🏟️</div>
+
+        {/* Question */}
+        <div style={{ background:"rgba(255,255,255,0.04)", borderRadius:20, padding:"20px 18px", border:"1px solid rgba(255,255,255,0.08)", marginBottom:14 }}>
+          <div style={{ fontSize:17, fontWeight:700, lineHeight:1.6, color:"#f0e6d3", textAlign:"center" }}>{currentQ.q}</div>
+        </div>
+
+        {/* Options */}
+        <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:16 }}>
+          {currentQ.options.map((opt, i) => {
+            let bg = "rgba(255,255,255,0.05)";
+            let border = "1px solid rgba(255,255,255,0.09)";
+            let color = "#f0e6d3";
+            let prefix = ["A","B","C","D"][i];
+            if (selected !== null) {
+              if (i === currentQ.answer) { bg="rgba(34,197,94,0.15)"; border="1px solid #22c55e"; color="#22c55e"; }
+              else if (i === selected) { bg="rgba(239,68,68,0.15)"; border="1px solid #ef4444"; color="#ef4444"; }
+            }
+            return (
+              <button key={i} onClick={()=>handleAnswer(i)} style={{ background:bg, border, borderRadius:14, padding:"14px 16px", color, cursor:selected!==null?"default":"pointer", textAlign:"left", fontFamily:"Georgia, serif", fontSize:14, display:"flex", alignItems:"center", gap:12, transition:"all 0.2s" }}>
+                <span style={{ fontWeight:800, minWidth:20, fontSize:12, opacity:0.6 }}>{prefix}.</span>
+                <span style={{ fontWeight:500 }}>{opt}</span>
+                {selected !== null && i === currentQ.answer && <span style={{ marginLeft:"auto" }}>✅</span>}
+                {selected !== null && i === selected && i !== currentQ.answer && <span style={{ marginLeft:"auto" }}>❌</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* XP gain flash */}
+        {selected !== null && xpGain > 0 && (
+          <div style={{ textAlign:"center", fontSize:18, fontWeight:800, color:"#fbbf24", marginBottom:8 }}>+{xpGain} XP 🌟</div>
+        )}
+
+        {/* Tip */}
+        {showTip && (
+          <div style={{ background:"rgba(96,165,250,0.08)", border:"1px solid rgba(96,165,250,0.2)", borderRadius:14, padding:14, marginBottom:14 }}>
+            <div style={{ fontSize:11, fontWeight:700, color:"#60a5fa", marginBottom:4, letterSpacing:1 }}>⚾ COACH'S TIP</div>
+            <div style={{ fontSize:13, color:"#cbd5e1", lineHeight:1.7 }}>{currentQ.tip}</div>
+          </div>
+        )}
+
+        {selected !== null && (
+          <button onClick={loadNextQuestion} style={{ width:"100%", background:"linear-gradient(135deg,#dc2626,#991b1b)", border:"none", borderRadius:14, padding:15, color:"#fff", fontWeight:800, cursor:"pointer", fontSize:16, fontFamily:"Georgia, serif" }}>
+            Next Pitch →
+          </button>
+        )}
+      </div>
+    )}
+
+    {/* TAB: BADGES */}
+    {tab === "badges" && (
+      <div>
+        <div style={{ fontSize:16, fontWeight:700, marginBottom:16, color:"#fbbf24" }}>Your Badge Collection</div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
+          {BADGES.map(b => {
+            const earned = earnedBadges.includes(b.id);
+            return (
+              <div key={b.id} style={{ background:earned?"rgba(251,191,36,0.08)":"rgba(255,255,255,0.03)", border:`1px solid ${earned?"rgba(251,191,36,0.3)":"rgba(255,255,255,0.06)"}`, borderRadius:16, padding:16, textAlign:"center", opacity:earned?1:0.4 }}>
+                <div style={{ fontSize:30, marginBottom:6, filter:earned?"none":"grayscale(1)" }}>{b.emoji}</div>
+                <div style={{ fontWeight:700, fontSize:13, color:earned?"#fbbf24":"#64748b", marginBottom:4 }}>{b.name}</div>
+                <div style={{ fontSize:11, color:"#475569", lineHeight:1.4 }}>{b.desc}</div>
+                {earned && <div style={{ marginTop:6, fontSize:10, color:"#22c55e", fontWeight:700 }}>EARNED ✅</div>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    )}
+
+    {/* TAB: LEADERBOARD */}
+    {tab === "leaderboard" && (
+      <div>
+        <div style={{ fontSize:16, fontWeight:700, marginBottom:16, color:"#fbbf24" }}>🏆 Hall of Fame Leaderboard</div>
+        {[...LEADERBOARD, { name:playerName, level:stats.level, xp:stats.xp, emoji:getLevelInfo(stats.xp).current.emoji }]
+          .sort((a,b)=>b.xp-a.xp)
+          .map((p, i) => {
+            const isYou = p.name === playerName;
+            const medals = ["🥇","🥈","🥉"];
+            return (
+              <div key={p.name} style={{ background:isYou?"rgba(251,191,36,0.08)":"rgba(255,255,255,0.03)", border:`1px solid ${isYou?"rgba(251,191,36,0.3)":"rgba(255,255,255,0.06)"}`, borderRadius:14, padding:"14px 18px", marginBottom:10, display:"flex", alignItems:"center", gap:14 }}>
+                <div style={{ fontSize:20, minWidth:28 }}>{medals[i] || `#${i+1}`}</div>
+                <div style={{ fontSize:24 }}>{p.emoji}</div>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontWeight:700, color:isYou?"#fbbf24":"#f0e6d3" }}>{p.name}{isYou?" (You)":""}</div>
+                  <div style={{ fontSize:12, color:"#64748b" }}>{LEVELS.find(l=>l.id===p.level)?.name}</div>
+                </div>
+                <div style={{ fontWeight:700, color:"#60a5fa", fontSize:15 }}>{p.xp} XP</div>
+              </div>
+            );
+          })}
+      </div>
+    )}
+  </div>
+
+  {/* Bottom nav */}
+  <div style={{ position:"fixed", bottom:0, left:0, right:0, background:"rgba(12,18,32,0.97)", backdropFilter:"blur(20px)", borderTop:"1px solid rgba(255,255,255,0.07)", display:"flex", justifyContent:"space-around", padding:"10px 0 20px", zIndex:50 }}>
+    {[{id:"home",icon:"⚾",label:"Play"},{id:"badges",icon:"🏅",label:"Badges"},{id:"leaderboard",icon:"🏆",label:"Standings"}].map(t=>(
+      <button key={t.id} onClick={()=>{ setTab(t.id); setScreen("home"); }} style={{ background:"none", border:"none", cursor:"pointer", padding:"8px 20px", display:"flex", flexDirection:"column", alignItems:"center", gap:4, color:tab===t.id?"#fbbf24":"#475569", fontFamily:"Georgia, serif" }}>
+        <span style={{ fontSize:22 }}>{t.icon}</span>
+        <span style={{ fontSize:10, fontWeight:700, letterSpacing:0.5 }}>{t.label}</span>
+        {tab===t.id && <div style={{ width:4, height:4, borderRadius:"50%", background:"#fbbf24" }} />}
+      </button>
+    ))}
+  </div>
+</div>
+```
+
+);
+}
